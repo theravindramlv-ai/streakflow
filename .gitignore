@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Runtime data (created automatically on first run)
+streak_data.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

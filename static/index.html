@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreakFlow — Daily Study &amp; Work Streak Tracker</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">🔥</div>
+        <div>
+          <h1 class="brand-title">StreakFlow</h1>
+          <p class="brand-subtitle" id="workspaceSubtitle">Daily Work &amp; Study Tracker</p>
+        </div>
+      </div>
+
+      <div class="date-nav" aria-label="Selected date navigation">
+        <button class="btn btn-icon" id="prevDayBtn" title="Previous day" aria-label="Previous day">◀</button>
+        <div class="date-display">
+          <input type="date" id="selectedDateInput" aria-label="Selected date" />
+          <span class="date-badge" id="dateRelativeBadge">Today</span>
+        </div>
+        <button class="btn btn-icon" id="nextDayBtn" title="Next day" aria-label="Next day">▶</button>
+        <button class="btn btn-ghost btn-sm" id="jumpTodayBtn">Today</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="newTrackBtn">+ Add Track</button>
+        <button class="btn btn-ghost" id="settingsBtn" title="Settings &amp; Backup">⚙ Settings</button>
+        <button class="btn btn-icon" id="themeToggleBtn" title="Toggle light/dark theme" aria-label="Toggle theme">🌙</button>
+      </div>
+    </header>
+
+    <section class="hero-grid" aria-label="Streak overview">
+      <div class="card hero-streak-card" id="heroStreakCard">
+        <div class="hero-flame-wrap">
+          <div class="hero-flame" id="heroFlame">🔥</div>
+          <div>
+            <div class="stat-label">Overall Daily Streak</div>
+            <div class="hero-streak-value">
+              <span id="overallCurrentStreak">0</span>
+              <span class="hero-unit">days</span>
+            </div>
+          </div>
+        </div>
+        <p class="hero-status" id="heroStreakStatus">Complete at least 1 track today to start your streak.</p>
+        <div class="goal-bar-wrap">
+          <div class="goal-bar-header">
+            <span id="selectedDayGoalLabel">Today's Goal</span>
+            <span id="selectedDayGoalCount">0 / 1 tracks</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="dailyGoalProgress"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card stat-card">
+        <div class="stat-label">Best Streak</div>
+        <div class="stat-value"><span id="overallLongestStreak">0</span> <small>days</small></div>
+        <div class="stat-meta" id="totalActiveDaysMeta">0 active days total</div>
+      </div>
+
+      <div class="card stat-card">
+        <div class="stat-label">Last 7 Days</div>
+        <div class="stat-value"><span id="weeklyConsistency">0</span> <small>/ 7 days</small></div>
+        <div class="stat-meta" id="weeklyConsistencyMeta">Keep the momentum going</div>
+      </div>
+
+      <div class="card stat-card">
+        <div class="stat-label">Total Logged Time</div>
+        <div class="stat-value" id="totalLoggedTime">0m</div>
+        <div class="stat-meta" id="selectedDayTimeMeta">0m logged on selected day</div>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <section class="tracks-column">
+        <div class="section-header">
+          <div>
+            <h2 id="tracksHeading">Daily Tracks</h2>
+            <p class="section-sub" id="tracksSubheading">Check off your study, deep work, and daily habits</p>
+          </div>
+          <div class="filter-pills" id="categoryFilters"></div>
+        </div>
+
+        <div class="tracks-list" id="tracksList"></div>
+      </section>
+
+      <aside class="insights-column">
+        <section class="card timer-card">
+          <div class="card-header">
+            <h3>⏱ Focus Session Timer</h3>
+            <span class="pill" id="timerModeBadge">Pomodoro</span>
+          </div>
+          <div class="timer-controls-row">
+            <select id="timerTrackSelect" aria-label="Select track for focus session"></select>
+            <div class="preset-buttons">
+              <button class="btn btn-xs btn-ghost timer-preset active" data-minutes="25">25m</button>
+              <button class="btn btn-xs btn-ghost timer-preset" data-minutes="45">45m</button>
+              <button class="btn btn-xs btn-ghost timer-preset" data-minutes="60">60m</button>
+              <button class="btn btn-xs btn-ghost timer-preset" data-minutes="0">Stopwatch</button>
+            </div>
+          </div>
+          <div class="timer-display" id="timerDisplay">25:00</div>
+          <div class="timer-actions">
+            <button class="btn btn-primary" id="timerStartPauseBtn">Start Focus</button>
+            <button class="btn btn-ghost" id="timerResetBtn">Reset</button>
+            <button class="btn btn-success" id="timerLogBtn" disabled>Log Session</button>
+          </div>
+        </section>
+
+        <section class="card heatmap-card">
+          <div class="card-header">
+            <div>
+              <h3>Activity Heatmap</h3>
+              <p class="card-sub">Last 20 weeks • click any day to view or update</p>
+            </div>
+            <select id="heatmapTrackFilter" aria-label="Filter heatmap by track"></select>
+          </div>
+          <div class="heatmap-wrap">
+            <div class="heatmap-weekdays" aria-hidden="true">
+              <span>Sun</span>
+              <span>Mon</span>
+              <span>Tue</span>
+              <span>Wed</span>
+              <span>Thu</span>
+              <span>Fri</span>
+              <span>Sat</span>
+            </div>
+            <div class="heatmap-grid" id="heatmapGrid"></div>
+          </div>
+          <div class="heatmap-footer">
+            <span class="heatmap-hover-info" id="heatmapHoverInfo">Hover a square to see details</span>
+            <div class="heatmap-legend">
+              <span>Less</span>
+              <span class="legend-box level-0"></span>
+              <span class="legend-box level-1"></span>
+              <span class="legend-box level-2"></span>
+              <span class="legend-box level-3"></span>
+              <span class="legend-box level-4"></span>
+              <span>More</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card notes-card">
+          <div class="card-header">
+            <h3>Recent Work &amp; Study Logs</h3>
+          </div>
+          <div class="notes-feed" id="notesFeed"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Add / Edit Track Modal -->
+  <div class="modal-backdrop hidden" id="trackModal" role="dialog" aria-modal="true" aria-labelledby="trackModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="trackModalTitle">Add New Track</h3>
+        <button class="btn btn-icon" data-close-modal="trackModal" aria-label="Close">✕</button>
+      </div>
+      <form id="trackForm" class="modal-form">
+        <input type="hidden" id="trackIdInput" />
+        <label class="field">
+          <span>Track Name</span>
+          <input type="text" id="trackNameInput" placeholder="e.g., DSA Study, Thesis Writing, Gym" required maxlength="60" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Category</span>
+            <input type="text" id="trackCategoryInput" placeholder="Learning, Work, Health" maxlength="30" />
+          </label>
+          <label class="field">
+            <span>Icon (Emoji)</span>
+            <input type="text" id="trackIconInput" value="🔥" maxlength="8" />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Daily Target (minutes)</span>
+            <input type="number" id="trackMinutesInput" min="0" max="1440" value="45" />
+          </label>
+          <label class="field">
+            <span>Accent Color</span>
+            <input type="color" id="trackColorInput" value="#6366f1" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Target Label</span>
+          <input type="text" id="trackTargetLabelInput" placeholder="e.g., 45 min or 2 chapters" maxlength="30" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger hidden" id="deleteTrackBtn">Delete Track</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close-modal="trackModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Track</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Daily Check-In Details Modal -->
+  <div class="modal-backdrop hidden" id="checkinModal" role="dialog" aria-modal="true" aria-labelledby="checkinModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="checkinModalTitle">Log Daily Progress</h3>
+        <button class="btn btn-icon" data-close-modal="checkinModal" aria-label="Close">✕</button>
+      </div>
+      <form id="checkinForm" class="modal-form">
+        <input type="hidden" id="checkinTrackId" />
+        <input type="hidden" id="checkinDate" />
+        <div class="checkin-summary-banner" id="checkinBanner"></div>
+        <label class="checkbox-field">
+          <input type="checkbox" id="checkinCompletedInput" checked />
+          <span>Mark this track completed for <strong id="checkinDateLabel"></strong></span>
+        </label>
+        <label class="field">
+          <span>Time Spent (minutes)</span>
+          <input type="number" id="checkinMinutesInput" min="0" max="1440" value="0" />
+        </label>
+        <label class="field">
+          <span>What did you work on? (optional note)</span>
+          <textarea id="checkinNoteInput" rows="3" maxlength="500" placeholder="e.g., Solved 4 graph problems and revised notes"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="checkinModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Progress</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">Settings &amp; Data Backup</h3>
+        <button class="btn btn-icon" data-close-modal="settingsModal" aria-label="Close">✕</button>
+      </div>
+      <form id="settingsForm" class="modal-form">
+        <label class="field">
+          <span>Workspace / Your Name</span>
+          <input type="text" id="settingsNameInput" maxlength="40" placeholder="My Workspace" />
+        </label>
+        <label class="field">
+          <span>Minimum Tracks Per Day to Keep Overall Streak</span>
+          <input type="number" id="settingsGoalInput" min="1" max="20" value="1" />
+        </label>
+        <div class="backup-box">
+          <div>
+            <strong>Backup &amp; Restore</strong>
+            <p class="card-sub">Your data is automatically saved locally to <code>streak_data.json</code>.</p>
+          </div>
+          <div class="backup-actions">
+            <a class="btn btn-ghost btn-sm" href="/api/export" id="exportBackupBtn">⬇ Export JSON</a>
+            <label class="btn btn-ghost btn-sm upload-btn">
+              ⬆ Import JSON
+              <input type="file" id="importBackupInput" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="settingsModal">Close</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="/streak.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
