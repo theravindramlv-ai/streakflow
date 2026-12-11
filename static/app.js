@@ -17,6 +17,7 @@
     selectedDate: formatDateLocal(new Date()),
     categoryFilter: "All",
     heatmapTrackId: "",
+    heatmapWeeks: 52,
     timer: {
       presetMinutes: 25,
       mode: "countdown", // "countdown" | "stopwatch"
@@ -63,6 +64,9 @@
     timerLogBtn: document.getElementById("timerLogBtn"),
 
     heatmapTrackFilter: document.getElementById("heatmapTrackFilter"),
+    heatmapRangePills: document.getElementById("heatmapRangePills"),
+    heatmapMonths: document.getElementById("heatmapMonths"),
+    heatmapSummaryText: document.getElementById("heatmapSummaryText"),
     heatmapGrid: document.getElementById("heatmapGrid"),
     heatmapHoverInfo: document.getElementById("heatmapHoverInfo"),
     notesFeed: document.getElementById("notesFeed"),
@@ -383,20 +387,49 @@
     const activeIds = new Set(tracks.map((t) => t.id));
     const dailyGoal = Math.max(1, Number(appState.data.settings?.dailyGoal || 1));
     const todayStr = formatDateLocal(new Date());
+    const weeks = appState.heatmapWeeks || 52;
 
     const columns = buildHeatmapGrid(logs, {
       todayStr,
-      weeks: 20,
+      weeks,
       dailyGoal,
       trackId: appState.heatmapTrackId || null,
       allowedTrackIds: activeIds,
     });
 
+    el.heatmapMonths.style.setProperty("--heatmap-weeks", String(weeks));
+    el.heatmapGrid.style.setProperty("--heatmap-weeks", String(weeks));
+
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    el.heatmapMonths.innerHTML = "";
+    let lastMonth = -1;
+    columns.forEach((colDays, idx) => {
+      const span = document.createElement("span");
+      span.className = "heatmap-month-label";
+      const firstInMonth =
+        colDays.find((d) => !d.isFuture && d.date.endsWith("-01")) ||
+        (idx === 0 && Number(colDays[0].date.slice(8, 10)) <= 15 ? colDays[0] : null);
+      if (firstInMonth) {
+        const monthIdx = Number(firstInMonth.date.slice(5, 7)) - 1;
+        if (monthIdx !== lastMonth) {
+          span.textContent = monthNames[monthIdx];
+          lastMonth = monthIdx;
+        }
+      }
+      el.heatmapMonths.appendChild(span);
+    });
+
+    let activeDaysInWindow = 0;
+    let totalMinutesInWindow = 0;
     el.heatmapGrid.innerHTML = "";
     for (const colDays of columns) {
       const colEl = document.createElement("div");
       colEl.className = "heatmap-col";
       for (const day of colDays) {
+        if (!day.isFuture && day.completedCount > 0) {
+          activeDaysInWindow += 1;
+          totalMinutesInWindow += day.minutes;
+        }
         const cell = document.createElement("button");
         cell.className = `heat-cell level-${day.level} ${day.isFuture ? "future" : ""} ${
           day.date === appState.selectedDate ? "selected" : ""
@@ -417,6 +450,8 @@
       }
       el.heatmapGrid.appendChild(colEl);
     }
+
+    el.heatmapSummaryText.textContent = `${activeDaysInWindow} active ${activeDaysInWindow === 1 ? "day" : "days"} • ${formatMinutes(totalMinutesInWindow)} in the last ${weeks} weeks • click any square to inspect or update`;
   }
 
   function renderNotesFeed() {
@@ -705,6 +740,16 @@
     el.heatmapTrackFilter.addEventListener("change", (e) => {
       appState.heatmapTrackId = e.target.value;
       renderHeatmap();
+    });
+
+    el.heatmapRangePills.querySelectorAll(".range-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        appState.heatmapWeeks = Number(btn.dataset.weeks || 52);
+        el.heatmapRangePills.querySelectorAll(".range-pill").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        renderHeatmap();
+      });
     });
 
     // Modal close buttons & backdrop click

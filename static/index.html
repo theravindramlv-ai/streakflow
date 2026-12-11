@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StreakFlow — Daily Study &amp; Work Streak Tracker</title>
+  <title>StreakFlow — Daily Study &amp; Work Tracker</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -39,7 +39,7 @@
         <div class="hero-flame-wrap">
           <div class="hero-flame" id="heroFlame">🔥</div>
           <div>
-            <div class="stat-label">Overall Daily Streak</div>
+            <div class="stat-label">Current Streak</div>
             <div class="hero-streak-value">
               <span id="overallCurrentStreak">0</span>
               <span class="hero-unit">days</span>
@@ -77,6 +77,57 @@
       </div>
     </section>
 
+    <section class="card heatmap-card heatmap-section" aria-label="Activity heatmap">
+      <div class="heatmap-header">
+        <div>
+          <h2 class="heatmap-title">Activity Heatmap</h2>
+          <p class="card-sub" id="heatmapSummaryText">Last 52 weeks • click any day square to view or update</p>
+        </div>
+        <div class="heatmap-controls">
+          <div class="range-pills" id="heatmapRangePills" role="group" aria-label="Heatmap range">
+            <button class="range-pill" data-weeks="13">3M</button>
+            <button class="range-pill" data-weeks="26">6M</button>
+            <button class="range-pill active" data-weeks="52">1Y</button>
+          </div>
+          <select id="heatmapTrackFilter" aria-label="Filter heatmap by track"></select>
+        </div>
+      </div>
+
+      <div class="heatmap-scroll">
+        <div class="heatmap-board">
+          <div class="heatmap-months-row">
+            <div class="heatmap-month-spacer" aria-hidden="true"></div>
+            <div class="heatmap-months" id="heatmapMonths"></div>
+          </div>
+          <div class="heatmap-body">
+            <div class="heatmap-weekdays" aria-hidden="true">
+              <span></span>
+              <span>Mon</span>
+              <span></span>
+              <span>Wed</span>
+              <span></span>
+              <span>Fri</span>
+              <span></span>
+            </div>
+            <div class="heatmap-grid" id="heatmapGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="heatmap-footer">
+        <span class="heatmap-hover-info" id="heatmapHoverInfo">Hover a square to inspect a day</span>
+        <div class="heatmap-legend">
+          <span>Less</span>
+          <span class="legend-box level-0"></span>
+          <span class="legend-box level-1"></span>
+          <span class="legend-box level-2"></span>
+          <span class="legend-box level-3"></span>
+          <span class="legend-box level-4"></span>
+          <span>More</span>
+        </div>
+      </div>
+    </section>
+
     <main class="main-grid">
       <section class="tracks-column">
         <div class="section-header">
@@ -110,40 +161,6 @@
             <button class="btn btn-primary" id="timerStartPauseBtn">Start Focus</button>
             <button class="btn btn-ghost" id="timerResetBtn">Reset</button>
             <button class="btn btn-success" id="timerLogBtn" disabled>Log Session</button>
-          </div>
-        </section>
-
-        <section class="card heatmap-card">
-          <div class="card-header">
-            <div>
-              <h3>Activity Heatmap</h3>
-              <p class="card-sub">Last 20 weeks • click any day to view or update</p>
-            </div>
-            <select id="heatmapTrackFilter" aria-label="Filter heatmap by track"></select>
-          </div>
-          <div class="heatmap-wrap">
-            <div class="heatmap-weekdays" aria-hidden="true">
-              <span>Sun</span>
-              <span>Mon</span>
-              <span>Tue</span>
-              <span>Wed</span>
-              <span>Thu</span>
-              <span>Fri</span>
-              <span>Sat</span>
-            </div>
-            <div class="heatmap-grid" id="heatmapGrid"></div>
-          </div>
-          <div class="heatmap-footer">
-            <span class="heatmap-hover-info" id="heatmapHoverInfo">Hover a square to see details</span>
-            <div class="heatmap-legend">
-              <span>Less</span>
-              <span class="legend-box level-0"></span>
-              <span class="legend-box level-1"></span>
-              <span class="legend-box level-2"></span>
-              <span class="legend-box level-3"></span>
-              <span class="legend-box level-4"></span>
-              <span>More</span>
-            </div>
           </div>
         </section>
 
@@ -187,7 +204,7 @@
           </label>
           <label class="field">
             <span>Accent Color</span>
-            <input type="color" id="trackColorInput" value="#6366f1" />
+            <input type="color" id="trackColorInput" value="#2f81f7" />
           </label>
         </div>
         <label class="field">

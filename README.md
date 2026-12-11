@@ -1,60 +1,70 @@
 # StreakFlow
 
-A lightweight daily study & work streak tracker. It runs as a single Python
-HTTP server with a static frontend and stores data as JSON — no database or
-external dependencies required.
+Local daily habit and work streak tracker. Backed by a stdlib Python HTTP server and a single JSON file (`streak_data.json`), with a plain HTML/CSS/JS frontend. No build step, database, or third-party packages.
 
-## Features
-
-- Track daily study/work sessions against per-track goals
-- Streaks, history, and progress analytics
-- Import/export your data as JSON
-- Simple static frontend served by the Python backend
-
-## Requirements
-
-- Python 3.9+
-- A modern web browser
-
-## Run
+## Quick start
 
 ```bash
 ./start.sh
-```
-
-or:
-
-```bash
+# or
 python3 server.py
 ```
 
-Then open <http://127.0.0.1:8765>.
+Open `http://127.0.0.1:8765`.
 
-### Configuration
+### Environment variables
 
-| Variable          | Default     | Description             |
-| ----------------- | ----------- | ----------------------- |
-| `STREAKFLOW_HOST` | `127.0.0.1` | Host interface to bind  |
-| `STREAKFLOW_PORT` | `8765`      | Port to listen on       |
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `STREAKFLOW_HOST` | `127.0.0.1` | Bind address |
+| `STREAKFLOW_PORT` | `8765` | Listen port |
+
+## Features
+
+- **Overall & per-track streaks**: Tracks active streaks, longest streak, weekly consistency, and logged minutes. Keeps yesterday's streak open until you check in today.
+- **Activity heatmap**: 52-week / 26-week / 13-week calendar grid, filterable by track. Click any cell to inspect or backfill that date.
+- **Tracks & daily notes**: Create, edit, categorize, or delete tracks with custom daily minute targets, 7-day quick toggles, and work notes.
+- **Focus timer**: 25m / 45m / 60m countdown presets and a stopwatch mode that logs elapsed time straight to a track.
+- **Backup & themes**: JSON export/import and dark/light theme toggle.
+
+## API
+
+All state lives in `streak_data.json` (written atomically via temp file + `os.replace`).
+
+| Method & Path | Description |
+| --- | --- |
+| `GET /api/health` | Health check |
+| `GET /api/state` | Current settings, tracks, and logs |
+| `POST /api/tracks` | Create a track |
+| `PATCH /api/tracks/<id>` | Update or archive a track |
+| `DELETE /api/tracks/<id>` | Delete a track and its log entries |
+| `POST /api/checkin` | Set completion, minutes, and note for a date + track |
+| `PATCH /api/settings` | Update workspace name, daily goal, or theme |
+| `GET /api/export` | Download `streakflow-backup.json` |
+| `POST /api/import` | Replace state from a JSON backup |
 
 ## Tests
 
-```bash
-python3 -m unittest discover -s tests
-```
-
-The JavaScript tests (if `node` is installed) can be run with:
+Requires Python 3.10+ (for server tests) and Node 22+ (for streak engine tests):
 
 ```bash
-node tests/test_streak.mjs
+python3 -m unittest discover -s tests -v
+node --test tests/test_streak.mjs
 ```
 
-## Project structure
+## Layout
 
-```
-server.py          # HTTP server + JSON persistence API
-start.sh           # Convenience launcher
-static/            # HTML, CSS, and JS frontend
-tests/             # Python and JavaScript tests
-streak_data.json   # Runtime data (generated, not committed)
+```text
+.
+├── server.py              # ThreadingHTTPServer + JSON persistence API
+├── start.sh               # Launcher script
+├── streak_data.json       # Generated at runtime (gitignored)
+├── static/
+│   ├── index.html
+│   ├── styles.css
+│   ├── streak.js          # Pure date, streak, and heatmap logic
+│   └── app.js             # UI controller, timer, and API client
+└── tests/
+    ├── test_server.py     # API integration tests (unittest)
+    └── test_streak.mjs    # Streak & heatmap unit tests (node:test)
 ```
