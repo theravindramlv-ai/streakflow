@@ -12,8 +12,21 @@
 
   const LOCAL_BACKUP_KEY = "streakflow_local_cache_v1";
 
+  const ICONS = {
+    moon: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>',
+    sun: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    check: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+    plus: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    note: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    pencil: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    play: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5Z" fill="currentColor" stroke="none"/></svg>',
+    pause: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h3v16H8zM13 4h3v16h-3z" fill="currentColor" stroke="none"/></svg>',
+    flame: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.2c.4 3.2-1.5 4.9-3 6.6-1.5 1.8-2.8 3.6-2.8 6.2A5.9 5.9 0 0 0 12.7 21a5.7 5.7 0 0 0 5.9-5.8c0-3.6-2.3-5.7-3.6-7.6-.5 1.1-1.2 1.8-2 2.3.4-2.7 0-5.5-.4-7.7Z"/></svg>',
+  };
+
   const appState = {
     data: null,
+    standalone: false,
     selectedDate: formatDateLocal(new Date()),
     categoryFilter: "All",
     heatmapTrackId: "",
@@ -58,6 +71,7 @@
 
     timerTrackSelect: document.getElementById("timerTrackSelect"),
     timerModeBadge: document.getElementById("timerModeBadge"),
+    timerDial: document.getElementById("timerDial"),
     timerDisplay: document.getElementById("timerDisplay"),
     timerStartPauseBtn: document.getElementById("timerStartPauseBtn"),
     timerResetBtn: document.getElementById("timerResetBtn"),
@@ -97,6 +111,8 @@
     settingsForm: document.getElementById("settingsForm"),
     settingsNameInput: document.getElementById("settingsNameInput"),
     settingsGoalInput: document.getElementById("settingsGoalInput"),
+    exportBackupBtn: document.getElementById("exportBackupBtn"),
+    backupStorageNote: document.getElementById("backupStorageNote"),
     importBackupInput: document.getElementById("importBackupInput"),
 
     toastContainer: document.getElementById("toastContainer"),
@@ -126,11 +142,74 @@
     }
   }
 
+  function createDefaultState() {
+    const today = formatDateLocal(new Date());
+    return {
+      version: 1,
+      settings: {
+        userName: "My Workspace",
+        dailyGoal: 1,
+        theme: "dark",
+      },
+      tracks: [
+        {
+          id: "track-study",
+          name: "Study",
+          category: "Learning",
+          icon: "📚",
+          color: "#6366f1",
+          targetLabel: "60 min",
+          targetMinutes: 60,
+          archived: false,
+          createdAt: today,
+        },
+        {
+          id: "track-deep-work",
+          name: "Deep Work",
+          category: "Work",
+          icon: "💻",
+          color: "#10b981",
+          targetLabel: "90 min",
+          targetMinutes: 90,
+          archived: false,
+          createdAt: today,
+        },
+        {
+          id: "track-practice",
+          name: "Practice & Projects",
+          category: "Skills",
+          icon: "⚡",
+          color: "#f59e0b",
+          targetLabel: "45 min",
+          targetMinutes: 45,
+          archived: false,
+          createdAt: today,
+        },
+        {
+          id: "track-reading",
+          name: "Reading",
+          category: "Growth",
+          icon: "📖",
+          color: "#ec4899",
+          targetLabel: "20 min",
+          targetMinutes: 20,
+          archived: false,
+          createdAt: today,
+        },
+      ],
+      logs: {},
+    };
+  }
+
   async function apiRequest(url, options = {}) {
     const res = await fetch(url, {
       headers: { "Content-Type": "application/json", ...(options.headers || {}) },
       ...options,
     });
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error("Non-JSON response");
+    }
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.error || "Request failed");
@@ -138,18 +217,33 @@
     return data;
   }
 
+  async function mutateState(url, options, localMutator) {
+    if (!appState.standalone) {
+      return apiRequest(url, options);
+    }
+    const nextState = localMutator(structuredClone(appState.data)) || appState.data;
+    saveLocalCache(nextState);
+    return { state: nextState };
+  }
+
   async function loadInitialState() {
     try {
-      const state = await apiRequest("/api/state");
+      const state = await apiRequest("./api/state");
+      appState.standalone = false;
       appState.data = state;
       saveLocalCache(state);
-    } catch (err) {
+    } catch (_) {
+      appState.standalone = true;
       const cached = localStorage.getItem(LOCAL_BACKUP_KEY);
       if (cached) {
         appState.data = JSON.parse(cached);
-        showToast("Loaded offline cached data", "info");
       } else {
-        throw err;
+        appState.data = createDefaultState();
+        saveLocalCache(appState.data);
+      }
+      if (el.backupStorageNote) {
+        el.backupStorageNote.textContent =
+          "Data is saved automatically in this browser. Use Export JSON to back up or transfer between devices.";
       }
     }
     applyTheme(appState.data.settings?.theme || "dark");
@@ -158,7 +252,8 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    el.themeToggleBtn.textContent = theme === "dark" ? "🌙" : "☀️";
+    el.themeToggleBtn.innerHTML = theme === "dark" ? ICONS.moon : ICONS.sun;
+    el.themeToggleBtn.title = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
   }
 
   function getActiveTracks() {
@@ -222,6 +317,7 @@
     el.selectedDayGoalLabel.textContent = `${getRelativeDateLabel(appState.selectedDate)}'s Goal`;
     el.selectedDayGoalCount.textContent = `${daySummary.completedCount} / ${dailyGoal} tracks`;
     el.dailyGoalProgress.style.width = `${pct}%`;
+    el.heroFlame.style.setProperty("--goal-progress", String(pct));
     el.selectedDayTimeMeta.textContent = `${formatMinutes(daySummary.minutes)} logged on ${appState.selectedDate}`;
   }
 
@@ -259,7 +355,7 @@
       el.tracksList.innerHTML = `
         <div class="empty-state">
           <p>No tracks in this category yet.</p>
-          <button class="btn btn-primary btn-sm" id="emptyAddTrackBtn">+ Create your first track</button>
+          <button class="btn btn-primary btn-sm" id="emptyAddTrackBtn">${ICONS.plus} Create your first track</button>
         </div>
       `;
       document.getElementById("emptyAddTrackBtn")?.addEventListener("click", () => openTrackModal());
@@ -294,7 +390,7 @@
             <span class="track-cat">${escapeHtml(track.category || "General")}</span>
           </div>
           <div class="track-meta">
-            <span class="track-streak-pill">🔥 ${trackStats.currentStreak}d streak</span>
+            <span class="track-streak-pill">${ICONS.flame} ${trackStats.currentStreak}d streak</span>
             <span>Best: ${trackStats.longestStreak}d</span>
             <span>Target: ${escapeHtml(track.targetLabel || `${track.targetMinutes || 30} min`)}</span>
             ${mins > 0 ? `<span>Logged: <strong>${formatMinutes(mins)}</strong></span>` : ""}
@@ -307,18 +403,18 @@
 
       const toggleBtn = document.createElement("button");
       toggleBtn.className = `btn btn-sm check-toggle-btn ${isDone ? "is-done" : "btn-primary"}`;
-      toggleBtn.textContent = isDone ? "✓ Completed" : "Check In";
+      toggleBtn.innerHTML = isDone ? `${ICONS.check} Completed` : `${ICONS.check} Check In`;
       toggleBtn.addEventListener("click", () => quickToggleTrack(track));
 
       const logBtn = document.createElement("button");
       logBtn.className = "btn btn-ghost btn-sm";
-      logBtn.textContent = "Log / Note";
+      logBtn.innerHTML = `${ICONS.note} Log / Note`;
       logBtn.addEventListener("click", () => openCheckinModal(track));
 
       const editBtn = document.createElement("button");
       editBtn.className = "btn btn-icon btn-sm";
       editBtn.title = "Edit track";
-      editBtn.textContent = "✎";
+      editBtn.innerHTML = ICONS.pencil;
       editBtn.addEventListener("click", () => openTrackModal(track));
 
       actions.append(toggleBtn, logBtn, editBtn);
@@ -508,10 +604,28 @@
   }
 
   async function saveCheckin({ date, trackId, completed, minutes, note }) {
-    const res = await apiRequest("/api/checkin", {
-      method: "POST",
-      body: JSON.stringify({ date, trackId, completed, minutes, note }),
-    });
+    const res = await mutateState(
+      "./api/checkin",
+      {
+        method: "POST",
+        body: JSON.stringify({ date, trackId, completed, minutes, note }),
+      },
+      (state) => {
+        const dayLogs = (state.logs[date] = state.logs[date] || {});
+        if (!completed && !minutes && !note) {
+          delete dayLogs[trackId];
+          if (Object.keys(dayLogs).length === 0) delete state.logs[date];
+        } else {
+          dayLogs[trackId] = {
+            completed: Boolean(completed),
+            minutes: Math.max(0, Number(minutes || 0)),
+            note: String(note || "").trim().slice(0, 500),
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return state;
+      }
+    );
     appState.data = res.state;
     saveLocalCache(appState.data);
     renderAll();
@@ -610,10 +724,21 @@
     const t = appState.timer;
     const displaySecs = t.mode === "countdown" ? t.remainingSeconds : t.elapsedSeconds;
     el.timerDisplay.textContent = formatClock(displaySecs);
-    el.timerStartPauseBtn.textContent = t.running ? "Pause" : t.elapsedSeconds > 0 ? "Resume" : "Start Focus";
+    el.timerStartPauseBtn.innerHTML = t.running
+      ? `${ICONS.pause} Pause`
+      : `${ICONS.play} ${t.elapsedSeconds > 0 ? "Resume" : "Start Focus"}`;
     const canLog = t.elapsedSeconds >= 60 || (t.mode === "countdown" && t.remainingSeconds === 0 && t.elapsedSeconds > 0);
     el.timerLogBtn.disabled = !canLog;
     el.timerModeBadge.textContent = t.mode === "countdown" ? "Pomodoro" : "Stopwatch";
+    if (el.timerDial) {
+      let progress = 100;
+      if (t.mode === "countdown") {
+        const total = Math.max(1, t.presetMinutes * 60);
+        progress = (t.remainingSeconds / total) * 100;
+      }
+      el.timerDial.style.setProperty("--timer-progress", String(Math.max(0, Math.min(100, progress))));
+      el.timerDial.classList.toggle("running", t.running);
+    }
   }
 
   function stopTimerInterval() {
@@ -726,10 +851,17 @@
       const next = current === "dark" ? "light" : "dark";
       applyTheme(next);
       try {
-        const res = await apiRequest("/api/settings", {
-          method: "PATCH",
-          body: JSON.stringify({ theme: next }),
-        });
+        const res = await mutateState(
+          "./api/settings",
+          {
+            method: "PATCH",
+            body: JSON.stringify({ theme: next }),
+          },
+          (state) => {
+            state.settings = { ...(state.settings || {}), theme: next };
+            return state;
+          }
+        );
         appState.data = res.state;
         saveLocalCache(appState.data);
       } catch (_) {
@@ -776,14 +908,34 @@
       };
       try {
         const res = id
-          ? await apiRequest(`/api/tracks/${encodeURIComponent(id)}`, {
-              method: "PATCH",
-              body: JSON.stringify(payload),
-            })
-          : await apiRequest("/api/tracks", {
-              method: "POST",
-              body: JSON.stringify(payload),
-            });
+          ? await mutateState(
+              `./api/tracks/${encodeURIComponent(id)}`,
+              {
+                method: "PATCH",
+                body: JSON.stringify(payload),
+              },
+              (state) => {
+                const track = state.tracks.find((t) => t.id === id);
+                if (track) Object.assign(track, payload);
+                return state;
+              }
+            )
+          : await mutateState(
+              "./api/tracks",
+              {
+                method: "POST",
+                body: JSON.stringify(payload),
+              },
+              (state) => {
+                state.tracks.push({
+                  id: `track-${Math.random().toString(16).slice(2, 10)}`,
+                  ...payload,
+                  archived: false,
+                  createdAt: formatDateLocal(new Date()),
+                });
+                return state;
+              }
+            );
         appState.data = res.state;
         saveLocalCache(appState.data);
         closeModal("trackModal");
@@ -798,9 +950,20 @@
       const id = el.trackIdInput.value.trim();
       if (!id) return;
       try {
-        const res = await apiRequest(`/api/tracks/${encodeURIComponent(id)}`, {
-          method: "DELETE",
-        });
+        const res = await mutateState(
+          `./api/tracks/${encodeURIComponent(id)}`,
+          {
+            method: "DELETE",
+          },
+          (state) => {
+            state.tracks = state.tracks.filter((t) => t.id !== id);
+            for (const day of Object.keys(state.logs)) {
+              delete state.logs[day][id];
+              if (Object.keys(state.logs[day]).length === 0) delete state.logs[day];
+            }
+            return state;
+          }
+        );
         appState.data = res.state;
         saveLocalCache(appState.data);
         closeModal("trackModal");
@@ -830,14 +993,23 @@
 
     el.settingsForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const nextName = el.settingsNameInput.value.trim() || "My Workspace";
+      const nextGoal = Math.max(1, Number(el.settingsGoalInput.value || 1));
       try {
-        const res = await apiRequest("/api/settings", {
-          method: "PATCH",
-          body: JSON.stringify({
-            userName: el.settingsNameInput.value.trim(),
-            dailyGoal: Math.max(1, Number(el.settingsGoalInput.value || 1)),
-          }),
-        });
+        const res = await mutateState(
+          "./api/settings",
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              userName: nextName,
+              dailyGoal: nextGoal,
+            }),
+          },
+          (state) => {
+            state.settings = { ...(state.settings || {}), userName: nextName, dailyGoal: nextGoal };
+            return state;
+          }
+        );
         appState.data = res.state;
         saveLocalCache(appState.data);
         closeModal("settingsModal");
@@ -848,16 +1020,40 @@
       }
     });
 
+    el.exportBackupBtn?.addEventListener("click", (e) => {
+      if (!appState.standalone) return;
+      e.preventDefault();
+      const blob = new Blob([JSON.stringify(appState.data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "streakflow-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
     el.importBackupInput.addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-        const res = await apiRequest("/api/import", {
-          method: "POST",
-          body: JSON.stringify({ state: parsed }),
-        });
+        if (!parsed || !Array.isArray(parsed.tracks) || typeof parsed.logs !== "object") {
+          throw new Error("Invalid backup format");
+        }
+        const res = await mutateState(
+          "./api/import",
+          {
+            method: "POST",
+            body: JSON.stringify({ state: parsed }),
+          },
+          () => ({
+            version: 1,
+            settings: parsed.settings || { userName: "My Workspace", dailyGoal: 1, theme: "dark" },
+            tracks: parsed.tracks,
+            logs: parsed.logs,
+          })
+        );
         appState.data = res.state;
         saveLocalCache(appState.data);
         closeModal("settingsModal");

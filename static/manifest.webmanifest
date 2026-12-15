@@ -1,0 +1,18 @@
+{
+  "name": "StreakFlow — Daily Study & Work Tracker",
+  "short_name": "StreakFlow",
+  "description": "Minimal daily study, deep work, and habit streak tracker.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070a10",
+  "theme_color": "#070a10",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
